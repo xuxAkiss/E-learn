@@ -1,0 +1,18 @@
+{
+  "name": "研词译境 · 考研英语语境背词",
+  "short_name": "研词译境",
+  "description": "专精考研英语翻译的语境闭环背词工具：点词定靶、隔离速记、原文回译、FSRS新境复现",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

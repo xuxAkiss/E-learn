@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Word {
+  id             Int            @id @default(autoincrement())
+  lemma          String         @unique
+  phonetic       String         @default("")
+  meaningsJson   String         @default("[]")
+  phrasesJson    String         @default("[]")
+  sentencesJson  String         @default("[]")
+  frequencyLevel Int            @default(3)
+  isSyllabus     Boolean        @default(true)
+  state          UserWordState?
+  batchItems     BatchWord[]
+  reviewItems    ReviewItem[]
+}
+
+model UserWordState {
+  id             Int       @id @default(autoincrement())
+  wordId         Int       @unique
+  word           Word      @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  status         String    @default("UNSEEN")
+  fsrsDifficulty Float     @default(0)
+  fsrsStability  Float     @default(0)
+  dueAt          DateTime?
+  lastReviewedAt DateTime?
+  lapses         Int       @default(0)
+  reps           Int       @default(0)
+  fsrsCardJson   String?
+  updatedAt      DateTime  @updatedAt
+}
+
+model DailyBatch {
+  id          Int         @id @default(autoincrement())
+  dateKey     String      @unique
+  title       String      @default("每日50词靶向训练")
+  status      String      @default("HARVESTING")
+  targetCount Int         @default(50)
+  createdAt   DateTime    @default(now())
+  lockedAt    DateTime?
+  memorizedAt DateTime?
+  verifiedAt  DateTime?
+  words       BatchWord[]
+  passages    Passage[]
+}
+
+model BatchWord {
+  id             Int        @id @default(autoincrement())
+  batchId        Int
+  batch          DailyBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  wordId         Int
+  word           Word       @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  passageId      Int?
+  sourceSentence String     @default("")
+  surfaceForm    String     @default("")
+  contextMeaning String     @default("")
+  memorized      Boolean    @default(false)
+  memorizedStep  Int        @default(0)
+  clickedVerify  Boolean    @default(false)
+  verifyMistake  Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+
+  @@unique([batchId, wordId])
+}
+
+model Passage {
+  id             Int            @id @default(autoincrement())
+  batchId        Int?
+  batch          DailyBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  title          String
+  source         String         @default("AI_GENERATED")
+  content        String
+  referenceTrans String         @default("")
+  userTrans      String         @default("")
+  aiFeedbackJson String?
+  createdAt      DateTime       @default(now())
+  reviewSession  ReviewSession?
+}
+
+model ReviewSession {
+  id         Int          @id @default(autoincrement())
+  passageId  Int          @unique
+  passage    Passage      @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  status     String       @default("IN_PROGRESS")
+  createdAt  DateTime     @default(now())
+  finishedAt DateTime?
+  items      ReviewItem[]
+}
+
+model ReviewItem {
+  id             Int           @id @default(autoincrement())
+  sessionId      Int
+  session        ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  wordId         Int
+  word           Word          @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  clickedToPeek  Boolean       @default(false)
+  aiFlaggedWrong Boolean       @default(false)
+  rating         String        @default("PENDING")
+
+  @@unique([sessionId, wordId])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
